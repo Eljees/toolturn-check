@@ -18,5 +18,5 @@ toolturn-check = "toolturn:main"
 py-modules = ["toolturn"]
 
 [project.urls]
-Repository = "https://github.com/projetocortesoficial/toolturn-check"
-Issues = "https://github.com/projetocortesoficial/toolturn-check/issues"
+Repository = "https://github.com/EwertonLealBR/toolturn-check"
+Issues = "https://github.com/EwertonLealBR/toolturn-check/issues"
