@@ -1,0 +1,65 @@
+# toolturn-check
+
+[Português do Brasil](README.pt-BR.md) · Python 3.10+ · No runtime dependencies
+
+**Which messages can I drop without leaving a tool result behind?** Check an outgoing OpenAI Chat Completions or Anthropic Messages history before replay. Plan a suffix cut that keeps parallel calls and results together. No API key or network needed.
+
+### A two-message window that needs four
+
+```text
+index   0             1                2            3            4
+        user          call A + B       result B     result A     answer
+                                                  ↑ naive cut
+                      ↑ turn-safe cut
+```
+
+Run from a checkout. Everything under [examples](examples) is synthetic.
+
+```sh
+python toolturn.py openai examples/parallel.json --keep 2
+# 5 messages, 1 tool turn, 0 findings
+# Keep messages[1:] (4 messages)
+python toolturn.py anthropic examples/broken.json
+# 2 messages, 1 tool turn, 2 findings
+# /1/content/1 result-after-content: Place all tool results before other user content.
+# /0/content/1/id missing-result: Keep the matching result next to its assistant turn.
+```
+
+See [the corrected history](examples/valid-claude.json). Recover actual results from your tool runner. Replaying a side-effecting call can duplicate a payment or a message.
+
+### Add to a compactor
+
+```python
+from toolturn import check
+
+def keep_recent(messages, minimum=12):
+    report = check(messages, "openai")
+    if report.findings:
+        raise ValueError(report.findings)
+    start = report.suffix(minimum)
+    return messages[start:]
+```
+
+Pass an array of messages or a request object with `messages`. The function never mutates input. `Report.turns` records zero-based half-open ranges. `suffix(n)` is the latest legal start retaining at least `n` messages, capped at history size. Zero requests an empty suffix. Invalid histories have no plan. Check your token budget, leading user role, system instructions and conversational context separately. This library only protects tool pairs.
+
+### CI and privacy
+
+```sh
+python toolturn.py anthropic examples/valid-claude.json --json
+python -m unittest
+```
+
+Use `-` for stdin. Optional `python -m pip install .` installs the `toolturn-check` command. Exit codes are 0 (no pairing issues), 1 (findings), 2 (usage or invalid input). JSON includes `messages` (count), `turns`, `findings` and `start` (null without a valid plan). Each finding has a stable code, JSON Pointer and optional related pointer. Outputs omit prompts, IDs, arguments and results. Load only files that fit in memory. CLI rejects duplicate JSON keys.
+
+### Why these checks?
+
+[History compression](https://github.com/sipeed/picoclaw/issues/475) and [summarization](https://github.com/langchain-ai/deepagents/issues/270) can split tool turns. A simple count misses mismatched IDs and misplaced blocks. The tests enumerate every result permutation for one through five calls in each dialect and compare every suggested cut with independently rechecking all possible suffixes.
+
+| Dialect | Pairing rule |
+| --- | --- |
+| [OpenAI Chat Completions](https://developers.openai.com/api/docs/guides/function-calling?api-mode=chat) | One assistant `tool_calls` array followed by consecutive `tool` messages, matching `tool_call_id` in any order. |
+| [Anthropic Messages](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls) | Assistant `tool_use` blocks followed by a single user message with all `tool_result` blocks before other content. |
+
+Scope is complete, synchronous client tool exchanges. A final unanswered call is a finding, even if still in flight. IDs are local to each group. Legacy functions, async follow-ups, server tools, Responses API items, stream deltas and raw agent session logs are outside scope. Some unsupported shapes are flagged explicitly. Passing does not imply provider acceptance, valid tool arguments or valid message content. Work is linear in inspected blocks and messages on average.
+
+[Help extend the regression cases](CONTRIBUTING.md) · [MIT](LICENSE)

@@ -1,0 +1,43 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Compare Lisbon and Recife."
+    },
+    {
+      "role": "assistant",
+      "tool_calls": [
+        {
+          "id": "lisbon",
+          "type": "function",
+          "function": {
+            "name": "weather",
+            "arguments": "{\"city\":\"lisbon\"}"
+          }
+        },
+        {
+          "id": "recife",
+          "type": "function",
+          "function": {
+            "name": "weather",
+            "arguments": "{\"city\":\"recife\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "recife",
+      "content": "28 C"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "lisbon",
+      "content": "17 C"
+    },
+    {
+      "role": "assistant",
+      "content": "Recife is warmer."
+    }
+  ]
+}

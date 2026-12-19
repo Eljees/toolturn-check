@@ -1,0 +1,129 @@
+import copy
+import itertools
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from toolturn import check
+
+
+def parallel(ids, returned, provider="openai"):
+    if provider == "openai":
+        calls = [{"id": i} for i in ids]
+        return [{"role": "assistant", "tool_calls": calls}] + [
+            {"role": "tool", "tool_call_id": i} for i in returned
+        ]
+    return [
+        {"role": "assistant", "content": [{"type": "tool_use", "id": i} for i in ids]},
+        {"role": "user", "content": [{"type": "tool_result", "tool_use_id": i} for i in returned]},
+    ]
+
+
+def codes(data, provider="openai"):
+    return [item.code for item in check(data, provider).findings]
+
+
+class TurnTests(unittest.TestCase):
+    def test_every_parallel_permutation_and_cut(self):
+        for provider in ("openai", "anthropic"):
+            for size in range(1, 6):
+                ids = list(map(str, range(size)))
+                for perm in itertools.permutations(ids):
+                    group = parallel(ids, perm, provider)
+                    text = [{"role": "user", "content": "hello"}]
+                    rows = text + group + text + group
+                    before = copy.deepcopy(rows)
+                    report = check(rows, provider)
+                    self.assertFalse(report.findings)
+                    self.assertEqual(len(report.turns), 2)
+                    self.assertEqual(report.turns[0].calls, size)
+                    legal = [i for i in range(len(rows) + 1) if not codes(rows[i:], provider)]
+                    for keep in range(len(rows) + 1):
+                        expected = max(i for i in legal if i <= len(rows) - keep)
+                        self.assertEqual(report.suffix(keep), expected)
+                    self.assertEqual(rows, before)
+
+    def test_result_order_and_positions(self):
+        rows = parallel("ab", "bb")
+        errors = check({"messages": rows}, "openai").findings
+        self.assertEqual(errors[0].related, "/messages/1/tool_call_id")
+        self.assertEqual(errors[1].path, "/messages/0/tool_calls/0/id")
+        self.assertEqual(codes(rows), ["duplicate-result", "missing-result"])
+
+    def test_missing_and_wrong_results(self):
+        for provider in ("openai", "anthropic"):
+            for actual, expected in [
+                ("a", ["missing-result"]),
+                ("ac", ["orphan-result", "missing-result"]),
+                ("aba", ["duplicate-result"]),
+            ]:
+                self.assertEqual(codes(parallel("ab", actual, provider), provider), expected)
+            self.assertEqual(codes(parallel("aa", "a", provider), provider), ["duplicate-call"])
+            self.assertEqual(codes(parallel("a", "", provider)[:1], provider), ["missing-result"])
+
+    def test_interleaving_is_not_a_match(self):
+        for provider in ("anthropic", "openai"):
+            rows = parallel("a", "a", provider)
+            rows.insert(1, {"role": "user", "content": "wait"})
+            self.assertEqual(codes(rows, provider), ["missing-result", "orphan-result"])
+
+    def test_no_plan_if_invalid(self):
+        with self.assertRaises(ValueError):
+            check(parallel("a", ""), "openai").suffix(0)
+        clean = check([], "openai")
+        for invalid in (-1, True, 1.5, "a"):
+            with self.assertRaises(ValueError):
+                clean.suffix(invalid)
+        self.assertEqual(clean.suffix(100), 0)
+
+    def test_content_order(self):
+        rows = parallel("a", "a", "anthropic")
+        rows[1]["content"].append({"type": "text", "text": "go"})
+        self.assertEqual(codes(rows, "anthropic"), [])
+        rows[1]["content"].reverse()
+        self.assertEqual(codes(rows, "anthropic"), ["result-after-content"])
+
+    def test_dialects(self):
+        async_rows = parallel("a", "a", "anthropic")
+        async_rows[1]["content"][0]["status"] = "running"
+        self.assertIn("unsupported-tool", codes(async_rows, "anthropic"))
+        for provider, wrong in (("anthropic", "openai"), ("openai", "anthropic")):
+            self.assertIn("wrong-dialect", codes(parallel("a", "a", provider), wrong))
+        self.assertIn("unsupported-tool", codes([
+            {"role": "assistant", "content": [{"type": "server_tool_use"}]}
+        ], "anthropic"))
+
+    def test_malformed_entries(self):
+        for provider in ("openai", "anthropic"):
+            self.assertEqual(codes([None, {}, {"role": 3}], provider), ["invalid-message"] * 3)
+            for invalid in ([], {}, 3, " ", None):
+                self.assertEqual(codes(parallel([invalid], [invalid], provider), provider),
+                                 ["invalid-call", "invalid-result"])
+        with self.assertRaises(ValueError):
+            check({}, "openai")
+        with self.assertRaises(ValueError):
+            check([], "other")
+
+    def test_cli_redaction(self):
+        def run(data):
+            return subprocess.run([sys.executable, "toolturn.py", "openai", "-", "--json",
+                                   "--keep", "1"], input=data, capture_output=True,
+                                  cwd=Path(__file__).parent)
+
+        for data in [b'{', b'\xff', b'{"messages":[],"messages":[]}', b'[NaN]', b'{}']:
+            p = run(data)
+            self.assertEqual(p.returncode, 2)
+            self.assertNotIn(b"Traceback", p.stderr)
+        p = run(json.dumps(parallel(["secret-id"], [])).encode())
+        self.assertEqual(p.returncode, 1)
+        self.assertNotIn(b"secret-id", p.stdout + p.stderr)
+        self.assertIsNone(json.loads(p.stdout)["start"])
+        p = run(json.dumps(parallel("a", "a")).encode())
+        self.assertEqual(p.returncode, 0)
+        self.assertEqual(json.loads(p.stdout)["start"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

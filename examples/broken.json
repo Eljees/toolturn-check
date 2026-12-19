@@ -1,0 +1,33 @@
+[
+  {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "tool_use",
+        "name": "lookup",
+        "id": "a",
+        "input": {}
+      },
+      {
+        "type": "tool_use",
+        "name": "lookup",
+        "id": "b",
+        "input": {}
+      }
+    ]
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "Proceed"
+      },
+      {
+        "type": "tool_result",
+        "tool_use_id": "a",
+        "content": "done"
+      }
+    ]
+  }
+]
