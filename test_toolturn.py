@@ -112,6 +112,29 @@ class TurnTests(unittest.TestCase):
         rows[1]["content"].reverse()
         self.assertEqual(codes(rows, "anthropic"), ["result-after-content"])
 
+    def test_image_and_tool_results_in_same_anthropic_turn(self):
+        image = {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": ""}}
+
+        # Image after both tool results: valid pairing, and keeping only the final message pulls in the call.
+        valid_rows = parallel("ab", "ba", "anthropic")
+        valid_rows[1]["content"].append(image)
+        valid_before = json.loads(json.dumps(valid_rows))
+        valid_report = check(valid_rows, "anthropic")
+        self.assertEqual([f.code for f in valid_report.findings], [])
+        self.assertEqual(valid_report.suffix(1), 0)
+        self.assertEqual(valid_rows, valid_before)
+
+        # Image interleaved between tool results: result-after-content at /1/content/2 and suffix(1) refuses.
+        bad_rows = parallel("ab", "ba", "anthropic")
+        bad_rows[1]["content"].insert(1, image)
+        bad_before = json.loads(json.dumps(bad_rows))
+        bad_report = check(bad_rows, "anthropic")
+        self.assertEqual([(f.code, f.path) for f in bad_report.findings],
+                         [("result-after-content", "/1/content/2")])
+        with self.assertRaises(ValueError):
+            bad_report.suffix(1)
+        self.assertEqual(bad_rows, bad_before)
+
     def test_dialects(self):
         async_rows = parallel("a", "a", "anthropic")
         async_rows[1]["content"][0]["status"] = "running"
