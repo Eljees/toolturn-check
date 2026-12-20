@@ -36,6 +36,12 @@ python toolturn.py openai examples/parallel.json --at-most 2
 
 Use `report.at_most(2)` for the longest safe suffix within two messages. The cut skips the whole tool exchange, leaving only the final assistant answer. The earlier `--keep 2` example expands the window to four messages instead. Choose one policy. A hard limit can yield an empty suffix if the last exchange is too large. Check the starting role and context before sending, and count tokens separately.
 
+### Test a trimmer with a pinned system message
+
+Run `python -m unittest test_history_window` from a checkout. The [offline example](test_history_window.py) reproduces a [history window problem](https://github.com/atharvapatil115/Nova-Agent/issues/1). Keeping the system prompt plus the last 29 messages can leave two results without their calls. Here the longest safe window contains 28 messages including the prompt.
+
+To check your own implementation, replace `trim` in `verify_window(self, trim)` with a local adapter. It receives a list and a limit, and returns the pinned prompt followed by the longest safe suffix. Return `None` to stop if only the system message fits. The test uses 192 synthetic histories and checks exact order as well as pairing. This example assumes a completed batch and a message budget. A token budget or a requirement to start with a user message needs its own policy.
+
 ### Add to a compactor
 
 ```python
