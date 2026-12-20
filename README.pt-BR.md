@@ -23,6 +23,12 @@ python toolturn.py openai examples/parallel.json --at-most 2
 
 Use `relatorio.at_most(2)` para obter o maior trecho final que caiba em duas mensagens. O corte pula o grupo inteiro e deixa apenas a resposta final do assistente. Com `--keep 2`, o corte recua e preserva quatro mensagens. Escolha uma das opções. Se a última troca inteira ultrapassar o limite, o trecho pode ficar vazio. Confira o papel da primeira mensagem, o contexto e o orçamento de tokens antes de enviar.
 
+## Teste o corte com uma mensagem de sistema fixa
+
+Na raiz do repositório, execute `python -m unittest test_history_window`. O [exemplo local](test_history_window.py) reproduz [um problema de corte do histórico](https://github.com/atharvapatil115/Nova-Agent/issues/1). Guardar a instrução de sistema e as últimas 29 mensagens pode deixar dois resultados sem suas chamadas. Nesse caso, cabem 28 mensagens válidas no total, incluindo a instrução.
+
+Para testar sua implementação, substitua `trim` em `verify_window(self, trim)` por uma função local. Ela recebe a lista e o limite. Deve devolver a instrução fixa e o maior trecho final que preserve as chamadas e os resultados. Retorne `None` para interromper o planejamento quando só sobrar a instrução. O teste confere a ordem e os vínculos em 192 históricos fictícios. Ele pressupõe um lote concluído e um limite de mensagens. Limites de tokens e restrições sobre o papel da primeira mensagem exigem regras próprias.
+
 ## Uso no projeto
 
 Passe um array de mensagens ou um objeto com `messages`. Use `-` para ler da entrada padrão. A saída usa índices a partir de zero. Com `--json`, `findings` indica os problemas por código e caminho e `start` indica onde começar a fatia. Sem plano válido, `start` fica nulo. O programa não imprime IDs, argumentos, resultados ou mensagens. O arquivo deve caber na memória.
