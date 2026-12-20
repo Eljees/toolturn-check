@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "openai-parallel-reversed",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "B", "function": {"name": "lookup", "arguments": "{\"label\": \"B\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [],
+      "starts": [0, 1, 4, 5]
+    },
+    {
+      "id": "openai-only-batch",
+      "provider": "openai",
+      "request": {"messages": [{"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}]},
+      "findings": [],
+      "starts": [0, 2]
+    },
+    {
+      "id": "openai-id-reused-later",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": "Route B is shorter."}, {"role": "user", "content": "Which costs less?"}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}]},
+      "findings": [],
+      "starts": [0, 1, 3, 4, 5, 7]
+    },
+    {
+      "id": "openai-duplicate-call",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [{"code": "duplicate-call", "path": "/messages/1/tool_calls/1/id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-duplicate-result",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "B", "function": {"name": "lookup", "arguments": "{\"label\": \"B\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}]},
+      "findings": [{"code": "duplicate-result", "path": "/messages/3/tool_call_id"}, {"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-orphan",
+      "provider": "openai",
+      "request": {"messages": [{"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/0/tool_call_id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-pending",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "B", "function": {"name": "lookup", "arguments": "{\"label\": \"B\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}]},
+      "findings": [{"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-interrupted",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "user", "content": "Which costs less?"}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}]},
+      "findings": [{"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}, {"code": "orphan-result", "path": "/messages/3/tool_call_id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-wrong-id",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/2/tool_call_id"}, {"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "openai-consecutive-batches",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "B", "function": {"name": "lookup", "arguments": "{\"label\": \"B\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "C", "function": {"name": "lookup", "arguments": "{\"label\": \"C\"}"}}]}, {"role": "tool", "tool_call_id": "C", "content": "Value C"}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [],
+      "starts": [0, 1, 4, 6, 7]
+    },
+    {
+      "id": "openai-text-only",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": "Route B is shorter."}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [],
+      "starts": [0, 1, 2, 3]
+    },
+    {
+      "id": "anthropic-parallel-reversed",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [],
+      "starts": [0, 1, 3, 4]
+    },
+    {
+      "id": "anthropic-only-batch",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}]},
+      "findings": [],
+      "starts": [0, 2]
+    },
+    {
+      "id": "anthropic-id-reused-later",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}, {"role": "assistant", "content": "Route B is shorter."}, {"role": "user", "content": "Which costs less?"}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}]},
+      "findings": [],
+      "starts": [0, 1, 3, 4, 5, 7]
+    },
+    {
+      "id": "anthropic-duplicate-call",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [{"code": "duplicate-call", "path": "/messages/1/content/1/id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-duplicate-result",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}]}]},
+      "findings": [{"code": "duplicate-result", "path": "/messages/2/content/1/tool_use_id"}, {"code": "missing-result", "path": "/messages/1/content/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-orphan",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/0/content/0/tool_use_id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-pending",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}]}]},
+      "findings": [{"code": "missing-result", "path": "/messages/1/content/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-interrupted",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": "Which costs less?"}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}]},
+      "findings": [{"code": "missing-result", "path": "/messages/1/content/0/id"}, {"code": "orphan-result", "path": "/messages/3/content/0/tool_use_id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-wrong-id",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}]}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/2/content/0/tool_use_id"}, {"code": "missing-result", "path": "/messages/1/content/0/id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-consecutive-batches",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}, {"role": "assistant", "content": [{"type": "tool_use", "id": "C", "name": "lookup", "input": {"label": "C"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "C", "content": [{"type": "text", "text": "Value C"}]}]}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [],
+      "starts": [0, 1, 3, 5, 6]
+    },
+    {
+      "id": "anthropic-text-only",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": "Route B is shorter."}, {"role": "user", "content": "Which costs less?"}]},
+      "findings": [],
+      "starts": [0, 1, 2, 3]
+    },
+    {
+      "id": "anthropic-with-followup-BA",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}, {"type": "text", "text": "Which costs less?"}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [],
+      "starts": [0, 1, 3]
+    },
+    {
+      "id": "anthropic-results-only-BA",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [],
+      "starts": [0, 1, 3]
+    },
+    {
+      "id": "anthropic-text-between-BA",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "text", "text": "Which costs less?"}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [{"code": "result-after-content", "path": "/messages/2/content/2"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-with-followup-AB",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}, {"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "text", "text": "Which costs less?"}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [],
+      "starts": [0, 1, 3]
+    },
+    {
+      "id": "anthropic-results-only-AB",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}, {"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [],
+      "starts": [0, 1, 3]
+    },
+    {
+      "id": "anthropic-text-between-AB",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}, {"type": "text", "text": "Which costs less?"}, {"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [{"code": "result-after-content", "path": "/messages/2/content/2"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-error-still-answers",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "text", "text": "Looking."}, {"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "A", "content": "Unavailable", "is_error": true}]}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [],
+      "starts": [0, 1, 3, 4]
+    },
+    {
+      "id": "openai-developer-boundary",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{}"}}]}, {"role": "developer", "content": "Be brief."}, {"role": "tool", "tool_call_id": "A", "content": "ok"}]},
+      "findings": [{"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}, {"code": "orphan-result", "path": "/messages/3/tool_call_id"}],
+      "starts": null
+    }
+  ]
+}
