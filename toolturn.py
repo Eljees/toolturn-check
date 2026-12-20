@@ -46,6 +46,13 @@ class Report:
 
     def suffix(self, keep: int) -> int:
         """Earliest message of the smallest turn-safe suffix of at least keep."""
+        return self._cut(keep, hard_limit=False)
+
+    def at_most(self, limit: int) -> int:
+        """Start of the longest turn-safe suffix with at most limit messages."""
+        return self._cut(limit, hard_limit=True)
+
+    def _cut(self, keep: int, *, hard_limit: bool) -> int:
         if self.findings:
             raise ValueError("resolve findings before planning a cut")
         if type(keep) is not int or keep < 0:
@@ -53,7 +60,7 @@ class Report:
         start = max(0, self.messages - keep)
         for turn in self.turns:
             if turn.start < start < turn.stop:
-                return turn.start
+                return turn.stop if hard_limit else turn.start
         return start
 
 
@@ -209,11 +216,15 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("provider", choices=FORMATS)
     parser.add_argument("file", help="UTF-8 JSON file, or - for stdin")
-    parser.add_argument("--keep", type=int, help="plan a turn-safe suffix of at least N messages")
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument("--keep", type=int, help="plan a turn-safe suffix of at least N messages")
+    size.add_argument("--at-most", type=int, help="retain the longest safe suffix within N messages")
     parser.add_argument("--json", action="store_true", help="emit structured diagnostics")
     args = parser.parse_args(argv)
     if args.keep is not None and args.keep < 0:
         parser.error("--keep must be non-negative")
+    if args.at_most is not None and args.at_most < 0:
+        parser.error("--at-most must be non-negative")
     try:
         raw = sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()
         data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=_unique, parse_constant=_reject)
@@ -225,6 +236,8 @@ def main(argv=None) -> int:
     start = None
     if not report.findings and args.keep is not None:
         start = report.suffix(args.keep)
+    if not report.findings and args.at_most is not None:
+        start = report.at_most(args.at_most)
     if args.json:
         print(json.dumps({**asdict(report), "start": start}))
     else:

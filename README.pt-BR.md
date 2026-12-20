@@ -14,6 +14,15 @@ python toolturn.py anthropic examples/valid-claude.json --json
 
 No primeiro caso, as últimas duas mensagens começam com o resultado de uma chamada anterior. Para preservar as duas chamadas paralelas e as respectivas respostas, o corte recua até o índice 1 e mantém quatro mensagens. No segundo caso, falta um resultado e o outro está depois do texto do usuário. O terceiro mostra a correção. Recupere os resultados originais antes de tentar uma nova chamada com efeitos externos.
 
+## Quando duas mensagens são o máximo
+
+```sh
+python toolturn.py openai examples/parallel.json --at-most 2
+# Keep messages[4:] (1 message)
+```
+
+Use `relatorio.at_most(2)` para obter o maior trecho final que caiba em duas mensagens. O corte pula o grupo inteiro e deixa apenas a resposta final do assistente. Com `--keep 2`, o corte recua e preserva quatro mensagens. Escolha uma das opções. Se a última troca inteira ultrapassar o limite, o trecho pode ficar vazio. Confira o papel da primeira mensagem, o contexto e o orçamento de tokens antes de enviar.
+
 ## Uso no projeto
 
 Passe um array de mensagens ou um objeto com `messages`. Use `-` para ler da entrada padrão. A saída usa índices a partir de zero. Com `--json`, `findings` indica os problemas por código e caminho e `start` indica onde começar a fatia. Sem plano válido, `start` fica nulo. O programa não imprime IDs, argumentos, resultados ou mensagens. O arquivo deve caber na memória.

@@ -27,6 +27,15 @@ python toolturn.py anthropic examples/broken.json
 
 See [the corrected history](examples/valid-claude.json). Recover actual results from your tool runner. Replaying a side-effecting call can duplicate a payment or a message.
 
+### When two messages are a hard limit
+
+```sh
+python toolturn.py openai examples/parallel.json --at-most 2
+# Keep messages[4:] (1 message)
+```
+
+Use `report.at_most(2)` for the longest safe suffix within two messages. The cut skips the whole tool exchange, leaving only the final assistant answer. The earlier `--keep 2` example expands the window to four messages instead. Choose one policy. A hard limit can yield an empty suffix if the last exchange is too large. Check the starting role and context before sending, and count tokens separately.
+
 ### Add to a compactor
 
 ```python

@@ -26,6 +26,33 @@ def codes(data, provider="openai"):
 
 
 class TurnTests(unittest.TestCase):
+    def test_hard_limit_matches_longest_valid_suffix(self):
+        for provider in ("openai", "anthropic"):
+            text = [{"role": "user", "content": "hi"}]
+            rows = text + parallel("ab", "ba", provider) + text + parallel("c", "c", provider)
+            report = check(rows, provider)
+            for limit in range(len(rows) + 3):
+                earliest = next(i for i in range(max(0, len(rows) - limit), len(rows) + 1)
+                                if not check(rows[i:], provider).findings)
+                self.assertEqual(report.at_most(limit), earliest)
+            for limit in (-1, 1.5, False):
+                with self.assertRaises(ValueError):
+                    report.at_most(limit)
+            with self.assertRaises(ValueError):
+                check(parallel("a", "", provider), provider).at_most(0)
+
+    def test_cli_hard_limit_and_minimum_are_mutually_exclusive(self):
+        def run(*flags):
+            return subprocess.run([sys.executable, "toolturn.py", "openai",
+                                   "examples/parallel.json", "--json", *flags],
+                                  cwd=Path(__file__).parent, capture_output=True)
+        for limit, start in [(0, 5), (2, 4), (4, 1), (8, 0)]:
+            completed = run("--at-most", str(limit))
+            self.assertEqual(completed.returncode, 0)
+            self.assertEqual(json.loads(completed.stdout)["start"], start)
+        self.assertEqual(run("--keep", "2", "--at-most", "2").returncode, 2)
+        self.assertEqual(run("--at-most", "-1").returncode, 2)
+
     def test_every_parallel_permutation_and_cut(self):
         for provider in ("openai", "anthropic"):
             for size in range(1, 6):
