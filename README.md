@@ -4,6 +4,27 @@
 
 **Which messages can I drop without leaving a tool result behind?** Check an outgoing OpenAI Chat Completions or Anthropic Messages history before replay. Plan a suffix cut that keeps parallel calls and results together. No API key or network needed.
 
+### Test another implementation without Python
+
+[30 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
+
+Use the JSON directly in any language. Each case names the provider and gives a request fragment, expected pairing findings (code and JSON Pointer), and `starts`. These are the legal suffix start indices in `request.messages`, including the empty suffix. Invalid inputs have `starts: null`. Top-level system instructions stay outside the count. The fixtures only test pairing.
+
+For example, `anthropic-with-followup-BA` has two results followed by “Which costs less?” in one user message. A one-message cap leaves an empty suffix. Stop and adjust the budget if you need that question. Sending just the last message would leave both results without their calls.
+
+Run `node check-windows.mjs` on Node 18+ to see a naive slice fail. Save both files together to check your own synchronous adapter in 92 windows over 15 valid histories. The optional validator also gets all 15 broken histories.
+
+```js
+import { verify } from './check-windows.mjs';
+import { trim, accepts } from './my-adapter.mjs'; // your functions
+
+// trim(messages, cap, provider) returns a new array with the longest intact suffix.
+// accepts(request, provider) returns true if all synchronous tool pairs are intact.
+console.log(verify(trim, accepts)); // { windows: 92, validated: 30 }
+```
+
+The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). The mixed user message cases exercise a [Frayproof design question](https://github.com/ImadC9/frayproof/issues/3). Both use invented examples.
+
 ### A two-message window that needs four
 
 ```text
