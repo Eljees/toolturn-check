@@ -251,7 +251,7 @@ def main(argv=None) -> int:
             context = f" (first at {item.related})" if item.related else ""
             print(f"{item.path} {item.code}{context}: {HINTS[item.code]}")
         if start is not None:
-            print(f"Keep messages[{start}:] ({report.messages - start} messages)")
+            print(f"Keep messages[{start}:] ({count(report.messages - start, 'message')})")
     return int(bool(report.findings))
 
 
