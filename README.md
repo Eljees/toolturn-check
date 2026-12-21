@@ -6,13 +6,13 @@
 
 ### Test another implementation without Python
 
-[30 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
+[33 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
 
 Use the JSON directly in any language. Each case names the provider and gives a request fragment, expected pairing findings (code and JSON Pointer), and `starts`. These are the legal suffix start indices in `request.messages`, including the empty suffix. Invalid inputs have `starts: null`. Top-level system instructions stay outside the count. The fixtures only test pairing.
 
 For example, `anthropic-with-followup-BA` has two results followed by “Which costs less?” in one user message. A one-message cap leaves an empty suffix. Stop and adjust the budget if you need that question. Sending just the last message would leave both results without their calls.
 
-Run `node check-windows.mjs` on Node 18+ to see a naive slice fail. Save both files together to check your own synchronous adapter in 92 windows over 15 valid histories. The optional validator also gets all 15 broken histories.
+Run `node check-windows.mjs` on Node 18+ to see a naive slice fail. Save both files together to check your own synchronous adapter in 105 windows over 17 valid histories. The optional validator also gets all 16 broken histories.
 
 ```js
 import { verify } from './check-windows.mjs';
@@ -20,10 +20,12 @@ import { trim, accepts } from './my-adapter.mjs'; // your functions
 
 // trim(messages, cap, provider) returns a new array with the longest intact suffix.
 // accepts(request, provider) returns true if all synchronous tool pairs are intact.
-console.log(verify(trim, accepts)); // { windows: 92, validated: 30 }
+console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
 ```
 
 The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). The mixed user message cases exercise a [Frayproof design question](https://github.com/ImadC9/frayproof/issues/3). Both use invented examples.
+
+Two more cases come from [the image ordering test](https://github.com/EwertonLealBR/toolturn-check/pull/3). Move the image between the two results and the second result is out of place at `/messages/1/content/2`. The empty image payload is a placeholder for offline pairing tests. In [the reused ID test](https://github.com/EwertonLealBR/toolturn-check/pull/4), a cap of five keeps the developer message at index 2. A cap of four starts at index 3, even though all three batches use the same ID.
 
 ### A two-message window that needs four
 

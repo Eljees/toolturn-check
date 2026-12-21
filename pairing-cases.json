@@ -210,6 +210,27 @@
       "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{}"}}]}, {"role": "developer", "content": "Be brief."}, {"role": "tool", "tool_call_id": "A", "content": "ok"}]},
       "findings": [{"code": "missing-result", "path": "/messages/1/tool_calls/0/id"}, {"code": "orphan-result", "path": "/messages/3/tool_call_id"}],
       "starts": null
+    },
+    {
+      "id": "anthropic-image-after-results",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": ""}}]}]},
+      "findings": [],
+      "starts": [0, 2]
+    },
+    {
+      "id": "anthropic-image-between-results",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": ""}}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}]},
+      "findings": [{"code": "result-after-content", "path": "/messages/1/content/2"}],
+      "starts": null
+    },
+    {
+      "id": "openai-id-reused-around-developer",
+      "provider": "openai",
+      "request": {"messages": [{"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "developer", "content": "Keep answers short."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}]},
+      "findings": [],
+      "starts": [0, 2, 3, 5, 7]
     }
   ]
 }

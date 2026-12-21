@@ -6,13 +6,13 @@ Ao encurtar o histórico de um agente, é fácil guardar a resposta de uma ferra
 
 ## Teste outra implementação sem Python
 
-[30 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
+[33 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
 
 O JSON funciona em qualquer linguagem. Cada caso informa o provedor, parte de uma requisição, os erros esperados com código e caminho JSON Pointer e os índices `starts` em que é possível começar o trecho final de `request.messages` sem separar chamadas e respostas. Inclui o trecho vazio. Históricos inválidos têm `starts: null`. Instruções de sistema fora da lista de mensagens não entram na conta. Os casos verificam apenas o pareamento.
 
 Em `anthropic-with-followup-BA`, a mesma mensagem do usuário contém duas respostas de ferramentas e a pergunta “Qual é mais barato?”. Com limite de uma mensagem, só cabe o trecho vazio. Se precisar manter a pergunta, pare e ajuste o limite. Enviar apenas a última mensagem deixaria as duas respostas sem suas chamadas.
 
-Execute `node check-windows.mjs` no Node 18 ou superior para ver a falha de um corte simples. Salve os dois arquivos juntos para testar seu adaptador síncrono em 92 janelas de 15 históricos válidos. O validador opcional também recebe os 15 históricos com erros.
+Execute `node check-windows.mjs` no Node 18 ou superior para ver a falha de um corte simples. Salve os dois arquivos juntos para testar seu adaptador síncrono em 105 janelas de 17 históricos válidos. O validador opcional também recebe os 16 históricos com erros.
 
 ```js
 import { verify } from './check-windows.mjs';
@@ -20,10 +20,12 @@ import { trim, accepts } from './meu-adaptador.mjs'; // suas funções
 
 // trim(messages, cap, provider) devolve um novo array com o maior trecho final íntegro dentro do limite.
 // accepts(request, provider) devolve true se os pares de ferramentas síncronas estiverem íntegros.
-console.log(verify(trim, accepts)); // { windows: 92, validated: 30 }
+console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
 ```
 
 O caso de identificador repetido vem do [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). Os casos com conteúdo misto exercitam uma [questão de projeto do Frayproof](https://github.com/ImadC9/frayproof/issues/3). Todos usam exemplos inventados.
+
+Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/toolturn-check/pull/3). Se a imagem ficar entre as duas respostas, a segunda estará fora de ordem em `/messages/1/content/2`. O conteúdo da imagem fica vazio porque o teste local verifica apenas o pareamento. No [teste de reutilização de ID](https://github.com/EwertonLealBR/toolturn-check/pull/4), o limite de cinco mensagens preserva a instrução de desenvolvedor no índice 2. Com quatro, o trecho começa no índice 3. Os três grupos usam o mesmo ID.
 
 ## Experimente
 
