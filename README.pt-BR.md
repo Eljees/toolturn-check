@@ -23,6 +23,17 @@ import { trim, accepts } from './meu-adaptador.mjs'; // suas funções
 console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
 ```
 
+Se você só valida históricos da OpenAI, pode pular os cortes e os casos da Anthropic.
+
+```js
+import { verifyCases } from './check-windows.mjs';
+import { accepts } from './meu-adaptador.mjs';
+
+console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 13 }
+```
+
+Passe `trim`, `accepts` ou ambos. Omita `provider` para testar os dois formatos. Por exemplo, `verifyCases({ provider: 'anthropic', trim })` testa 62 cortes. As duas funções devem preservar a entrada. Rode `node --test check-windows.test.mjs` para testar o próprio adaptador.
+
 O caso de identificador repetido vem do [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). Os casos com conteúdo misto exercitam uma [questão de projeto do Frayproof](https://github.com/ImadC9/frayproof/issues/3). Todos usam exemplos inventados.
 
 Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/toolturn-check/pull/3). Se a imagem ficar entre as duas respostas, a segunda estará fora de ordem em `/messages/1/content/2`. O conteúdo da imagem fica vazio porque o teste local verifica apenas o pareamento. No [teste de reutilização de ID](https://github.com/EwertonLealBR/toolturn-check/pull/4), o limite de cinco mensagens preserva a instrução de desenvolvedor no índice 2. Com quatro, o trecho começa no índice 3. Os três grupos usam o mesmo ID.
