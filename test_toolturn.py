@@ -41,6 +41,15 @@ class TurnTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(parallel("a", "", provider), provider).at_most(0)
 
+    def test_cli_retained_message_count(self):
+        for cap, expected in [(0, "0 messages"), (2, "1 message"), (4, "4 messages")]:
+            with self.subTest(cap=cap):
+                p = subprocess.run([sys.executable, "toolturn.py", "openai",
+                                    "examples/parallel.json", "--at-most", str(cap)],
+                                   cwd=Path(__file__).parent, capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0)
+                self.assertTrue(p.stdout.rstrip().endswith(f"({expected})"), p.stdout)
+
     def test_cli_hard_limit_and_minimum_are_mutually_exclusive(self):
         def run(*flags):
             return subprocess.run([sys.executable, "toolturn.py", "openai",

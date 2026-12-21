@@ -4,6 +4,13 @@
 
 Ao encurtar o histórico de um agente, é fácil guardar a resposta de uma ferramenta e apagar a chamada correspondente. A ferramenta identifica esse corte antes de enviar a conversa para o modelo. Tudo roda localmente.
 
+## Experimente sem internet
+
+Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+
+- **ZIP** com os exemplos, 33 conversas e as duas suítes de testes. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
+- **Wheel do Python** com a biblioteca e a ferramenta de linha de comando. Em um ambiente virtual, rode `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` na pasta do download. Confira a instalação com `toolturn-check --help`.
+
 ## Teste outra implementação sem Python
 
 [33 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais

@@ -4,6 +4,13 @@
 
 **Which messages can I drop without leaving a tool result behind?** Check an outgoing OpenAI Chat Completions or Anthropic Messages history before replay. Plan a suffix cut that keeps parallel calls and results together. No API key or network needed.
 
+### Try it offline
+
+Choose a file in [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+
+- **ZIP** with the examples, 33 conversations and both test suites. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
+- **Python wheel** for the library and CLI only. In a virtual environment, run `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` from the download folder. Check the installation with `toolturn-check --help`.
+
 ### Test another implementation without Python
 
 [33 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
