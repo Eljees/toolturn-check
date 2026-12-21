@@ -90,6 +90,21 @@ class TurnTests(unittest.TestCase):
             self.assertEqual(codes(parallel("aa", "a", provider), provider), ["duplicate-call"])
             self.assertEqual(codes(parallel("a", "", provider)[:1], provider), ["missing-result"])
 
+    def test_reused_id_across_a_developer_boundary(self):
+        rows = (parallel("a", "a")
+                + [{"role": "developer", "content": "Keep answers short."}]
+                + parallel("a", "a") + parallel("a", "a"))
+        report = check(rows, "openai")
+        self.assertFalse(report.findings)
+        # The developer message at index 2 can be kept or dropped on its own.
+        # A cut inside any call/result pair must move to that pair's boundary.
+        for size, soft_start, hard_start in [
+            (6, 0, 2), (5, 2, 2), (4, 3, 3), (3, 3, 5), (1, 5, 7),
+        ]:
+            with self.subTest(size=size):
+                self.assertEqual(report.suffix(size), soft_start)
+                self.assertEqual(report.at_most(size), hard_start)
+
     def test_interleaving_is_not_a_match(self):
         for provider in ("anthropic", "openai"):
             rows = parallel("a", "a", provider)
