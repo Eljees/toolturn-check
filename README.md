@@ -23,6 +23,17 @@ import { trim, accepts } from './my-adapter.mjs'; // your functions
 console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
 ```
 
+If you only validate OpenAI histories, you can skip trimming and the Anthropic cases.
+
+```js
+import { verifyCases } from './check-windows.mjs';
+import { accepts } from './my-adapter.mjs';
+
+console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 13 }
+```
+
+Pass `trim`, `accepts`, or both. Omit `provider` to run both formats. For example, `verifyCases({ provider: 'anthropic', trim })` tests 62 cuts. Both callbacks must leave their input unchanged. Run `node --test check-windows.test.mjs` to test the runner itself.
+
 The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). The mixed user message cases exercise a [Frayproof design question](https://github.com/ImadC9/frayproof/issues/3). Both use invented examples.
 
 Two more cases come from [the image ordering test](https://github.com/EwertonLealBR/toolturn-check/pull/3). Move the image between the two results and the second result is out of place at `/messages/1/content/2`. The empty image payload is a placeholder for offline pairing tests. In [the reused ID test](https://github.com/EwertonLealBR/toolturn-check/pull/4), a cap of five keeps the developer message at index 2. A cap of four starts at index 3, even though all three batches use the same ID.

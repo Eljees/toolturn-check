@@ -10,14 +10,30 @@ assert.equal(corpus.version, 1);
 // The expected answer is the longest intact suffix within the cap.
 // A validator can also take (request, provider) and return a boolean.
 export function verify(trim, accepts) {
+  if (typeof trim !== 'function') throw new TypeError('trim must be a function');
+  return verifyCases({ trim, accepts });
+}
+
+// Run a validator, a trimmer, or both against one or both providers.
+export function verifyCases({ trim, accepts, provider: only }) {
+  if (trim == null && accepts == null) throw new TypeError('Provide a trim or accepts callback');
+  if (trim != null && typeof trim !== 'function') throw new TypeError('trim must be a function');
+  if (accepts != null && typeof accepts !== 'function') throw new TypeError('accepts must be a function');
+  if (only !== undefined && !corpus.cases.some(row => row.provider === only)) {
+    throw new RangeError('Unknown provider. Use openai or anthropic');
+  }
   let windows = 0;
   let validated = 0;
   for (const { id, request, provider, findings, starts } of corpus.cases) {
+    if (only !== undefined && provider !== only) continue;
     if (accepts) {
-      assert.equal(accepts(structuredClone(request), provider), findings.length === 0, id);
+      const input = structuredClone(request);
+      const accepted = accepts(input, provider);
+      assert.deepEqual(input, request, id + ' mutated input');
+      assert.equal(accepted, findings.length === 0, id);
       validated++;
     }
-    if (starts === null) continue;
+    if (!trim || starts === null) continue;
     const messages = request.messages;
     for (let cap = 0; cap <= messages.length + 1; cap++) {
       const start = starts.find(i => messages.length - i <= cap);
